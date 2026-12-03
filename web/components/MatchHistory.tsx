@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from 'react';
 import Link from 'next/link';
 import ChampionIcon from '@/components/ChampionIcon';
+import MatchDetails from '@/components/MatchDetails';
 import type { MatchParticipant, MatchSummary } from '@/types/summoner';
 
 interface DataDragonEntry {
@@ -56,7 +57,7 @@ const ROLE_SLUG: Record<string, string> = {
   BOTTOM: 'adc',
   UTILITY: 'support',
 };
-const DEFAULT_ROLE_SLUG = 'mid'; // np. ARAM nie ma pozycji
+const DEFAULT_ROLE_SLUG = 'mid';
 
 const championHref = (championName: string, teamPosition?: string) =>
   `/champion/${encodeURIComponent(championName.toLowerCase())}/${ROLE_SLUG[teamPosition ?? ''] ?? DEFAULT_ROLE_SLUG}`;
@@ -220,6 +221,7 @@ export default function MatchHistory({
     initialMatches.length >= pageSize || (totalItems != null && initialMatches.length < totalItems),
   );
   const [loadError, setLoadError] = useState(false);
+  const [opened, setOpened] = useState<Set<string>>(new Set());
   const [isLoading, startLoading] = useTransition();
 
   const [catalogs, setCatalogs] = useState<Record<string, DataDragonCatalog>>({});
@@ -274,6 +276,10 @@ export default function MatchHistory({
         return (
           <details
             key={match.matchId}
+            onToggle={(e) => {
+              if (!e.currentTarget.open || opened.has(match.matchId)) return;
+              setOpened((prev) => new Set(prev).add(match.matchId));
+            }}
             className={`group rounded-xl border-l-4 ${match.isWin ? 'border-blue-500' : 'border-red-500'} bg-neutral-800/50`}
           >
             <summary className="flex cursor-pointer list-none flex-wrap items-center gap-4 p-4 hover:bg-neutral-800">
@@ -310,9 +316,21 @@ export default function MatchHistory({
                   <ItemRow items={player.items} version={version} catalog={catalog} size={32} />
                 </div>
               )}
+              <svg
+                viewBox="0 0 20 20"
+                fill="currentColor"
+                aria-hidden
+                className={`h-5 w-5 shrink-0 text-neutral-500 transition-transform group-open:rotate-180 ${player ? '' : 'ml-auto'}`}
+              >
+                <path
+                  fillRule="evenodd"
+                  d="M5.23 7.21a.75.75 0 011.06.02L10 11.17l3.71-3.94a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z"
+                  clipRule="evenodd"
+                />
+              </svg>
             </summary>
 
-            <div className="grid gap-4 border-t border-neutral-700 p-4 lg:grid-cols-2">
+            <div className="grid gap-4 border-t border-neutral-700 p-4 motion-safe:animate-fade-in lg:grid-cols-2">
               <section>
                 <h3 className="mb-2 font-semibold text-blue-300">Twoja drużyna</h3>
                 <ul className="space-y-2">
@@ -330,6 +348,12 @@ export default function MatchHistory({
                 </ul>
               </section>
             </div>
+
+            {puuid && opened.has(match.matchId) && (
+              <div className="border-t border-neutral-700 p-4">
+                <MatchDetails matchId={match.matchId} puuid={puuid} />
+              </div>
+            )}
           </details>
         );
       })}

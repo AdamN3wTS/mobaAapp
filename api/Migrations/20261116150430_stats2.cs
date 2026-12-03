@@ -4,10 +4,8 @@
 
 namespace api.Migrations
 {
-    /// <inheritdoc />
     public partial class stats2 : Migration
     {
-        /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.AddColumn<int>(
@@ -74,7 +72,6 @@ namespace api.Migrations
                 defaultValue: 0);
         }
 
-        /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropColumn(

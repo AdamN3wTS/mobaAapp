@@ -91,17 +91,12 @@ public class CrawlerService : ICrawlerService
         if (crawls.Count > 0)
             await _crawlPlayerDbService.AddListPlayersAsync(crawls, ct);
     }
-    public async Task InsertMatches(CancellationToken ct)
+    private const int MaxEmptyCrawls = 3;
+
+    public async Task<int> InsertMatches(string? latestPatch, int quota, int playersToTake, bool discoverPlayers, CancellationToken ct)
     {
-        string? riotPatch = await _riotClient.GetCurrentVersionAsync();
-        string? dbPatch = (await _matchDbService.GetLatestMatch(ct))?.Patch;
-        var latestPatch = new[] { riotPatch, dbPatch }.Where(p => p != null)
-            .Select(p => Version.Parse(p!))
-            .Max()
-            ?.ToString(2);  
-        
-        var players = await _crawlPlayerDbService.GetActivePlayersToInsertMatchesAsync("eun1", ct);
-        var matchesIds = new List<string>();
+        var players = await _crawlPlayerDbService.GetActivePlayersToInsertMatchesAsync("eun1", playersToTake, ct);
+        var idsByPlayer = new Dictionary<string, List<string>>();
         foreach (var player in players)
         {
             ct.ThrowIfCancellationRequested();
@@ -112,20 +107,26 @@ public class CrawlerService : ICrawlerService
                 _logger.LogWarning("Nie udało się pobrać meczów dla {Puuid}: {Status}", player.Puuid, matches.StatusCode);
                 continue;
             }
-
-            await _crawlPlayerDbService.SetCrawlTimeByPuuidAsync(player.Puuid, ct);
-            matchesIds.AddRange(matches.Data);
+            idsByPlayer[player.Puuid] = matches.Data;
         }
 
-        var uniqueMatchesIds = matchesIds.Distinct().ToList();
-
+        var uniqueMatchesIds = idsByPlayer.Values.SelectMany(x => x).Distinct().ToList();
         var existing = await _matchDbService.GetExistingMatchIdsAsync(uniqueMatchesIds, ct);
-        var toFetch = uniqueMatchesIds.Where(id => !existing.Contains(id)).ToList();
 
-        _logger.LogInformation("{Unique} unikalnych ID, {New} nowych do pobrania", uniqueMatchesIds.Count, toFetch.Count);
+        var hadNew = idsByPlayer.ToDictionary(kv => kv.Key, kv => kv.Value.Any(id => !existing.Contains(id)));
+        var removed = await _crawlPlayerDbService.RegisterCrawlResultsAsync(hadNew, MaxEmptyCrawls, ct);
+
+        var toFetch = uniqueMatchesIds.Where(id => !existing.Contains(id)).ToArray();
+        Random.Shared.Shuffle(toFetch);
+        var batch = toFetch.Take(quota).ToList();
+
+        _logger.LogInformation(
+            "Odpytano {Players} graczy (usunięto nieaktywnych: {Removed}); {Unique} unikalnych ID, {New} nowych, w tym przebiegu: {Batch}",
+            idsByPlayer.Count, removed, uniqueMatchesIds.Count, toFetch.Length, batch.Count);
 
         var added = 0;
-        foreach (var matchId in toFetch)
+        var discovered = 0;
+        foreach (var matchId in batch)
         {
             ct.ThrowIfCancellationRequested();
 
@@ -137,19 +138,30 @@ public class CrawlerService : ICrawlerService
                     _logger.LogWarning("Nie udało się pobrać meczu {MatchId}: {Status}", matchId, matchInfo.StatusCode);
                     continue;
                 }
-                
-                var match = MatchMapper.ToEntity(matchInfo.Data);
-                if(latestPatch!=null){
-                    if (match.Patch != latestPatch)
-                    {
-                        _logger.LogInformation($"Pominalem mecz z patcha {match.Patch} aktaulny Patch: {latestPatch}");
-                        continue;
-                    }
+
+                var match = MatchMapper.ToEntity(matchInfo.Data, isCrawled: true);
+                if (latestPatch != null && match.Patch != latestPatch)
+                {
+                    _logger.LogInformation("Pominąłem mecz z patcha {Patch}, aktualny patch: {Latest}", match.Patch, latestPatch);
+                    continue;
                 }
+
+                if (added % 3 == 0)
+                {
+                    var timeline = await _riotClient.GetMatchTimelineAsync(matchId, true);
+                    if (timeline.StatusCode == System.Net.HttpStatusCode.OK && timeline.Data != null)
+                        TimelineMapper.Apply(match, timeline.Data);
+                    else
+                        _logger.LogWarning("Brak timeline dla {MatchId}: {Status}", matchId, timeline.StatusCode);
+                }
+
                 await _matchDbService.AddMatchAsync(match, ct);
                 added++;
-                if(added<5){
-                    await DiscoverNewPlayersAsync(match, ct);  
+
+                if (discoverPlayers && discovered < 3)
+                {
+                    await DiscoverNewPlayersAsync(match, ct);
+                    discovered++;
                 }
             }
             catch (OperationCanceledException)
@@ -162,6 +174,7 @@ public class CrawlerService : ICrawlerService
             }
         }
 
-        _logger.LogInformation("Dodano {Added} nowych meczów z pobranych {}", added,toFetch.Count());
+        _logger.LogInformation("Dodano {Added} nowych meczów z {Batch}", added, batch.Count);
+        return added;
     }
 }

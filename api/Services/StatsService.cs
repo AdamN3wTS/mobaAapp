@@ -81,6 +81,8 @@ public class StatsService : IStatsService
         };
     }
         
+    private const int SkillOrderLength = 11;
+
     public async Task GenerateStats(CancellationToken ct)
     {
         string? riotPatch = await _riotClient.GetCurrentVersionAsync();
@@ -92,7 +94,7 @@ public class StatsService : IStatsService
         if (latestPatch == null) return;
         _logger.LogInformation("Start generowania statystyk");
 
-        var totalMatches = await _dbContext.matches.Where(p=>p.Patch==latestPatch).CountAsync(ct);
+        var totalMatches = await _dbContext.matches.Where(p=>p.IsCrawled && p.Patch==latestPatch).CountAsync(ct);
         _logger.LogInformation("Liczba meczów: {TotalMatches} w Patchu: {latestPatch}", totalMatches,latestPatch);
 
         if (totalMatches == 0)
@@ -101,9 +103,12 @@ public class StatsService : IStatsService
             return;
         }
 
+        var completedItems = await _riotClient.GetCompletedItemIdsAsync(latestPatch);
+        _logger.LogInformation("Ukończonych itemów w Data Dragon: {Count}", completedItems.Count);
+
         var participants = await _dbContext.matchParticipants.Include(p=>p.Match)
             .AsNoTracking()
-            .Where(p => p.TeamPosition != "" && p.Match.Patch==latestPatch)
+            .Where(p => p.TeamPosition != "" && p.Match.IsCrawled && p.Match.Patch==latestPatch)
             .Select(p => new
             {
                 p.ChampionId,
@@ -119,14 +124,22 @@ public class StatsService : IStatsService
                 p.OffensePerk,
                 p.FlexPerk,
                 p.DefensePerk,
-                RunePerkIds = p.Runes.Select(r => r.PerkId).ToList()
+                RunePerkIds = p.Runes.Select(r => r.PerkId).ToList(),
+                p.Match.HasTimeline,
+                p.SkillOrder,
+                FirstCompletedItems = p.ItemPurchases
+                    .Where(i => completedItems.Contains(i.ItemId))
+                    .OrderBy(i => i.Order)
+                    .Select(i => i.ItemId)
+                    .Take(3)
+                    .ToList()
             })
             .ToListAsync(ct);
 
         _logger.LogInformation("Pobrano {Count} uczestników", participants.Count);
 
         var bans = await _dbContext.matchBans.Include(p=>p.Match)
-            .Where(p => p.ChampionId != -1 && p.Match.Patch==latestPatch)
+            .Where(p => p.ChampionId != -1 && p.Match.IsCrawled && p.Match.Patch==latestPatch)
             .GroupBy(p => p.ChampionId)
             .Select(g => new
             {
@@ -160,7 +173,6 @@ public class StatsService : IStatsService
                 
             };
 
-            // Spelle
             statsInfo.Spells = group
                 .GroupBy(p => new
                 {
@@ -177,7 +189,6 @@ public class StatsService : IStatsService
                 .OrderByDescending(s => s.PickRate)
                 .ToList();
 
-            // Itemy
             statsInfo.Items = group
                 .SelectMany(p => p.ItemIds
                     .Where(id => id != 0)
@@ -199,7 +210,6 @@ public class StatsService : IStatsService
 
             if (runeGames > 0)
             {
-                // Strony run
                 statsInfo.RunePages = withRunes
                     .GroupBy(p => new { p.KeystoneId, p.PrimaryStyleId, p.SubStyleId })
                     .Select(g => new ChampionStatsRunePage
@@ -216,7 +226,6 @@ public class StatsService : IStatsService
                     .Take(10)
                     .ToList();
 
-                // Pojedyncze runy
                 statsInfo.Runes = withRunes
                     .SelectMany(p => p.RunePerkIds.Select(perkId => new { PerkId = perkId, p.IsWin }))
                     .GroupBy(x => x.PerkId)
@@ -231,7 +240,6 @@ public class StatsService : IStatsService
                     .OrderByDescending(r => r.Games)
                     .ToList();
 
-                // Odłamki
                 statsInfo.StatsShards = withRunes
                     .GroupBy(p => new { p.OffensePerk, p.FlexPerk, p.DefensePerk })
                     .Select(g => new ChampionStatsShard
@@ -248,6 +256,49 @@ public class StatsService : IStatsService
                     .Take(5)
                     .ToList();
             }
+
+            var withSkills = group
+                .Where(p => p.HasTimeline && p.SkillOrder != null && p.SkillOrder.Length >= SkillOrderLength)
+                .ToList();
+            if (withSkills.Count > 0)
+            {
+                statsInfo.SkillOrders = withSkills
+                    .GroupBy(p => p.SkillOrder![..SkillOrderLength])
+                    .Select(g => new ChampionStatsSkillOrder
+                    {
+                        Id = Guid.NewGuid(),
+                        SkillOrder = g.Key,
+                        Games = g.Count(),
+                        WinRate = Math.Round(g.Count(x => x.IsWin) * 100.0 / g.Count(), 2),
+                        PickRate = Math.Round(g.Count() * 100.0 / withSkills.Count, 2)
+                    })
+                    .OrderByDescending(s => s.Games)
+                    .Take(3)
+                    .ToList();
+            }
+
+            var withBuild = group
+                .Where(p => p.HasTimeline && p.FirstCompletedItems.Count == 3)
+                .ToList();
+            if (withBuild.Count > 0)
+            {
+                statsInfo.BuildOrders = withBuild
+                    .GroupBy(p => (A: p.FirstCompletedItems[0], B: p.FirstCompletedItems[1], C: p.FirstCompletedItems[2]))
+                    .Select(g => new ChampionStatsBuildOrder
+                    {
+                        Id = Guid.NewGuid(),
+                        Item1 = g.Key.A,
+                        Item2 = g.Key.B,
+                        Item3 = g.Key.C,
+                        Games = g.Count(),
+                        WinRate = Math.Round(g.Count(x => x.IsWin) * 100.0 / g.Count(), 2),
+                        PickRate = Math.Round(g.Count() * 100.0 / withBuild.Count, 2)
+                    })
+                    .OrderByDescending(b => b.Games)
+                    .Take(5)
+                    .ToList();
+            }
+
             statsList.Add(statsInfo);
         }
 
@@ -257,10 +308,6 @@ public class StatsService : IStatsService
 
         await _dbContext.championStatsInfos.AddRangeAsync(statsList, ct);
         await _dbContext.SaveChangesAsync(ct);
-
-        // var deleted = await _dbContext.championStatsInfos
-        //     .Where(s => s.CreatedAt < now)
-        //     .ExecuteDeleteAsync(ct);
 
         await transaction.CommitAsync(ct);
 

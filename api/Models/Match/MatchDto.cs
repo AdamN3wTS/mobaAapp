@@ -25,6 +25,7 @@ public class MatchInfoDto
 
 public class MatchParticipantDto
 {
+    public int ParticipantId { get; set; }
     public string Puuid { get; set; } = null!;
     public string RiotIdGameName { get; set; } = null!;
     public string RiotIdTagline { get; set; } = null!;
@@ -64,6 +65,20 @@ public class MatchParticipantDto
     public bool GameEndedInEarlySurrender { get; set; }
     [JsonPropertyName("perks")]
     public PerksDto Perks { get; set; } = new();
+    public ChallengesDto? Challenges { get; set; } = new();
+}
+
+public class ChallengesDto
+{
+    public double? DamagePerMinute { get; set; }
+    public double? GoldPerMinute { get; set; }
+    public double? Kda { get; set; }
+    public double? VisionScorePerMinute { get; set; }
+    public int? LaneMinionsFirst10Minutes { get; set; }
+    public int? TurretPlatesTaken { get; set; }
+    public int? ControlWardsPlaced { get; set; }
+    public int? KillsOnOtherLanesEarlyJungleAsLaner { get; set; }
+    public int? KillsOnLanersEarlyJungleAsJungler { get; set; }
 }
 
 public class MatchTeamDto
@@ -71,6 +86,25 @@ public class MatchTeamDto
     public int TeamId { get; set; }
     public bool Win { get; set; }
     public List<MatchBanDto> Bans { get; set; } = new();
+    public ObjectivesDto? Objectives { get; set; } = new();
+}
+
+public class ObjectiveDto
+{
+    public bool First { get; set; }
+    public int Kills { get; set; }
+}
+
+public class ObjectivesDto
+{
+    public ObjectiveDto? Baron { get; set; } = new();
+    public ObjectiveDto? Champion { get; set; } = new();
+    public ObjectiveDto? Dragon { get; set; } = new();
+    public ObjectiveDto? Horde { get; set; } = new();
+    public ObjectiveDto? Inhibitor { get; set; } = new();
+    public ObjectiveDto? RiftHerald { get; set; } = new();
+    public ObjectiveDto? Tower { get; set; } = new();
+    public ObjectiveDto? Atakhan { get; set; } = new();
 }
 
 public class MatchBanDto

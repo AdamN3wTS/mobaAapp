@@ -19,6 +19,8 @@ public class ChampionStatsInfo
      public List<ChampionStatsRunePage> RunePages {get;set;} = new();
     public List<ChampionStatsRune> Runes {get;set;} = new();
      public List<ChampionStatsShard> StatsShards {get;set;} = new();
+    public List<ChampionStatsSkillOrder> SkillOrders {get;set;} = new();
+    public List<ChampionStatsBuildOrder> BuildOrders {get;set;} = new();
 }
 public class ChampionStatsSpells
 {
@@ -76,6 +78,34 @@ public class ChampionStatsShard
     public int OffensePerk { get; set; }
     public int FlexPerk { get; set; }
     public int DefensePerk { get; set; }
+
+    public int Games { get; set; }
+    public double WinRate { get; set; }
+    public double PickRate { get; set; }
+}
+
+public class ChampionStatsSkillOrder
+{
+    public Guid Id { get; set; }
+    public ChampionStatsInfo ChampionStatsInfo { get; set; } = null!;
+    public Guid ChampionStatsInfoId { get; set; }
+
+    public string SkillOrder { get; set; } = null!;
+
+    public int Games { get; set; }
+    public double WinRate { get; set; }
+    public double PickRate { get; set; }
+}
+
+public class ChampionStatsBuildOrder
+{
+    public Guid Id { get; set; }
+    public ChampionStatsInfo ChampionStatsInfo { get; set; } = null!;
+    public Guid ChampionStatsInfoId { get; set; }
+
+    public int Item1 { get; set; }
+    public int Item2 { get; set; }
+    public int Item3 { get; set; }
 
     public int Games { get; set; }
     public double WinRate { get; set; }

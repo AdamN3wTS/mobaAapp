@@ -2,7 +2,9 @@ import Link from 'next/link';
 import { getChampion } from '@/lib/api';
 import ChampionIcon from '@/components/ChampionIcon';
 import WinRateTrend from '@/components/WinRateTrends';
-import { getDdVersion, getDdData, runeIcon, itemIcon, spellIcon, SHARDS } from '@/lib/ddragon';
+import { getDdVersion, getDdData, getDdChampionSpells, runeIcon, itemIcon, spellIcon, SHARDS } from '@/lib/ddragon';
+import SkillOrder from '@/components/SkillOrder';
+import BuildOrder from '@/components/BuildOrder';
 
 interface ChampionPageProps {
   params: Promise<{ name: string; position: string }>;
@@ -57,7 +59,10 @@ export default async function ChampionPage({ params }: ChampionPageProps) {
   const hasData = Boolean(raw?.championId);
   const champion: any = hasData ? raw : {};
 
-  const dd = await getDdData(version);
+  const [dd, championSpells] = await Promise.all([
+    getDdData(version),
+    hasData ? getDdChampionSpells(version, champion.championName) : Promise.resolve([]),
+  ]);
 
   const runeStats = new Map<number, any>((champion.runes ?? []).map((r: any) => [r.perkId, r]));
   const gamesOf = (id: number) => runeStats.get(id)?.games ?? 0;
@@ -227,6 +232,18 @@ const bootSlots = padSlots(
             })}
           </div>
         </Section>
+
+        {hasData && (
+          <Section title="Kolejność umiejętności">
+            <SkillOrder orders={champion.skillOrders ?? []} spells={championSpells} version={version} />
+          </Section>
+        )}
+
+        {hasData && (
+          <Section title="Kolejność budowania">
+            <BuildOrder builds={champion.buildOrders ?? []} items={dd.items} version={version} />
+          </Section>
+        )}
 
         <Section title="Przedmioty">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">

@@ -21,7 +21,6 @@ namespace api.Services
 
         public async Task<ResponseDto<FullAccountInfoDto>> GetFullAccountInfoAsync(string gameName, string tagLine)
         {
-            // KROK 1: Konto (PUUID)
             Console.WriteLine($"[LOG] Szukam gracza: {gameName}#{tagLine}...");
             var account = await _riotClient.GetAccountByRiotIdAsync(gameName, tagLine);
 
@@ -51,12 +50,10 @@ namespace api.Services
             else
                 Console.WriteLine($"[LOG] Sukces! Poziom konta: {summoner.Data.SummonerLevel}");
 
-            // KROK 3: Ostatnie 10 meczów
             Console.WriteLine("[LOG] Pobieranie historii meczów...");
             var matchIds = await _riotClient.GetRecentMatchIdsAsync("europe", puuid, 10);
             var ids = matchIds?.Data ?? new List<string>();
             Console.WriteLine($"[LOG] Pobrano meczów: {ids.Count}");
-            // KROK 4: ranga tego typu
             Console.WriteLine($"[LOG] Zaczynam pobierać rangę");
             var rank = await _riotClient.GetRanksByPuuidAsync(platform,account.Data.Puuid);
             if (rank.StatusCode != HttpStatusCode.OK)

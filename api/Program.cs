@@ -30,6 +30,7 @@ builder.Services.AddScoped<IDbCleanerService,DbCleanerService>();
 
 
 builder.Services.AddScoped<IStatsService,StatsService>();
+builder.Services.AddScoped<IMatchService,MatchService>();
 
 builder.Services.AddSingleton<RiotRateLimiter>();
 
@@ -45,6 +46,10 @@ if (Environment.GetEnvironmentVariable("CRAWLER_ENABLED") == "true")
 }
 
 var app = builder.Build();
+using (var scope = app.Services.CreateScope())
+{
+    await scope.ServiceProvider.GetRequiredService<IMatchDbService>().BackfillKnownPlayersAsync(CancellationToken.None);
+}
 app.UseCors();
 app.MapControllers();
 app.Run();

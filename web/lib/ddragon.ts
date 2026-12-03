@@ -21,6 +21,24 @@ export async function getDdData(version: string, locale = 'pl_PL') {
   };
 }
 
+export async function getDdVersionForPatch(patch: string): Promise<string> {
+  const res = await fetch(`${DD}/api/versions.json`, CACHE);
+  const versions: string[] = await res.json();
+  return versions.find((v) => v.startsWith(`${patch}.`)) ?? versions[0];
+}
+
+export async function getDdChampionSpells(version: string, championId: string, locale = 'pl_PL') {
+  try {
+    const res = await fetch(`${DD}/cdn/${version}/data/${locale}/champion/${championId}.json`, CACHE);
+    if (!res.ok) return [];
+    const json = await res.json();
+    const champ = json.data?.[championId];
+    return (champ?.spells ?? []) as { id: string; name: string; image: { full: string } }[];
+  } catch {
+    return [];
+  }
+}
+
 export const runeIcon = (icon: string) => `${DD}/cdn/img/${icon}`;
 export const itemIcon = (version: string, id: number) => `${DD}/cdn/${version}/img/item/${id}.png`;
 export const spellIcon = (version: string, file: string) => `${DD}/cdn/${version}/img/spell/${file}`;

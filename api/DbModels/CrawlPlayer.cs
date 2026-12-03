@@ -8,4 +8,5 @@ public class CrawlPlayer
     public string? Tier {get;set;}
     public string Platform {get;set;}
     public DateTime? LastCrawledAt {get;set;}
+    public int EmptyCrawls {get;set;}
 }

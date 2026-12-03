@@ -42,6 +42,8 @@ public class ChampionService : IChampionService
             .Include(p => p.RunePages)
             .Include(p => p.Runes)
             .Include(p => p.StatsShards)
+            .Include(p => p.SkillOrders)
+            .Include(p => p.BuildOrders)
             .AsSplitQuery()
             .OrderByDescending(p => p.CreatedAt)
             .FirstOrDefaultAsync(ct);
@@ -123,6 +125,30 @@ public class ChampionService : IChampionService
                     Games = i.Games,
                     WinRate = i.WinRate,
                     PickRate = i.PickRate
+                })
+                .ToList(),
+
+            SkillOrders = champion.SkillOrders
+                .OrderByDescending(s => s.Games)
+                .Select(s => new ChampionSkillOrderDto
+                {
+                    SkillOrder = s.SkillOrder,
+                    Games = s.Games,
+                    WinRate = s.WinRate,
+                    PickRate = s.PickRate
+                })
+                .ToList(),
+
+            BuildOrders = champion.BuildOrders
+                .OrderByDescending(b => b.Games)
+                .Select(b => new ChampionBuildOrderDto
+                {
+                    Item1 = b.Item1,
+                    Item2 = b.Item2,
+                    Item3 = b.Item3,
+                    Games = b.Games,
+                    WinRate = b.WinRate,
+                    PickRate = b.PickRate
                 })
                 .ToList(),
 

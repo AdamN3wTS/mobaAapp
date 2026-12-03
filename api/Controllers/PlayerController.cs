@@ -16,12 +16,6 @@ namespace Api.Controllers
             _playerService = playerService;
         }
 
-        /// <summary>
-        /// Pobiera szczegółowe informacje o profilu gracza (bez historii meczów).
-        /// </summary>
-        /// <param name="gameName">Riot Game Name / Nick gracza (np. Faker)</param>
-        /// <param name="tagLine">Riot Tag Line bez znaku # (np. KR1)</param>
-        /// <returns>Obiekt z podstawowymi danymi gracza i rangami we wszystkich trybach</returns>
         [HttpGet("get/{gameName}/{tagLine}")]
         public async Task<IActionResult> GetPlayerProfile([FromRoute] string gameName, [FromRoute] string tagLine)
         {
@@ -30,7 +24,6 @@ namespace Api.Controllers
                 return BadRequest("GameName oraz TagLine nie mogą być puste.");
             }
 
-            // TODO: Docelowe wywołanie serwisu pobierającego dane z Riot API / Bazy:
             var profile = await _playerService.GetProfileAsync(gameName, tagLine);
             if (profile == null) return NotFound("Gracz nie został znaleziony.");
 
@@ -39,13 +32,14 @@ namespace Api.Controllers
             return Ok(profile);
         }
 
-        /// <summary>
-        /// Pobiera stronicowaną historię meczów gracza na podstawie jego PUUID.
-        /// </summary>
-        /// <param name="puuid">Unikalny identyfikator gracza (PUUID)</param>
-        /// <param name="page">Numer strony (od 1)</param>
-        /// <param name="pageSize">Liczba meczów na stronę (odpowiednik take)</param>
-        /// <returns>Stronicowana lista skróconych informacji o meczach</returns>
+
+        [HttpGet("search")]
+        public async Task<IActionResult> SearchPlayers([FromQuery] string q, CancellationToken ct)
+        {
+            var result = await _playerService.SearchPlayersAsync(q ?? "", ct);
+            return Ok(result);
+        }
+
         [HttpGet("{puuid}/matches")]
         [ProducesResponseType(typeof(PaginatedMatchHistoryDTO), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]

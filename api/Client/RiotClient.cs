@@ -2,11 +2,15 @@ using System;
 using System.Collections.Generic;
 using System.Net.Http;
 using System.Net.Http.Json;
+using System.Collections.Concurrent;
+using System.Linq;
+using System.Text.Json;
 using System.Threading.Tasks;
 using api.IDbServices;
 using api.Models;
 using api.Models.Account;
 using api.Models.Match;
+using api.Models.Timeline;
 using api.Models.Rank;
 using api.Models.Region;
 using Microsoft.Extensions.Configuration;
@@ -22,7 +26,6 @@ namespace api.Client
         public RiotClient(IMatchDbService matchDbService,HttpClient httpClient, IConfiguration configuration,RiotRateLimiter riotRateLimiter)
         {
             _httpClient = httpClient;
-            // Pobieranie ze zmiennych środowiskowych DotNetEnv / Systemu lub appsettings
             _apiKey = Environment.GetEnvironmentVariable("RIOT_API_KEY") 
                       ?? configuration["RIOT_API_KEY"] 
                       ?? string.Empty;
@@ -39,10 +42,15 @@ namespace api.Client
 
             for (int attempt = 1; ; attempt++)
             {
+                var region = new Uri(url).Host.Split('.')[0];
                 if (IsBcg)
                 {
-                    var region = new Uri(url).Host.Split('.')[0];  
-                    await _rateLimiter.WaitAsync(region);
+                    await _rateLimiter.WaitBackgroundAsync(region);
+                }
+                else if (!await _rateLimiter.TryWaitUserAsync(region, TimeSpan.FromSeconds(3)))
+                {
+                    Console.WriteLine($"[RIOT] limit zajęty, pomijam {url.Split('?')[0]}");
+                    return new ResponseRiotDto<T?> { StatusCode = System.Net.HttpStatusCode.TooManyRequests };
                 }
 
                 using var response = await _httpClient.GetAsync(url);
@@ -99,6 +107,66 @@ namespace api.Client
 
         public Task<ResponseRiotDto<MatchDto>> GetMatchAsync(string matchId,bool IsBcg=false)
         => GetAsync<MatchDto>($"https://europe.api.riotgames.com/lol/match/v5/matches/{matchId}",IsBcg);
+        public Task<ResponseRiotDto<TimelineDto?>> GetMatchTimelineAsync(string matchId, bool IsBcg = false)
+        => GetAsync<TimelineDto>($"https://europe.api.riotgames.com/lol/match/v5/matches/{matchId}/timeline", IsBcg);
+        private static readonly ConcurrentDictionary<string, HashSet<int>> _completedItemsCache = new();
+
+        public async Task<HashSet<int>> GetCompletedItemIdsAsync(string patch)
+        {
+            if (_completedItemsCache.TryGetValue(patch, out var cached)) return cached;
+
+            try
+            {
+                var versions = await _httpClient.GetFromJsonAsync<List<string>>("https://ddragon.leagueoflegends.com/api/versions.json");
+                var version = versions?.FirstOrDefault(v => v.StartsWith(patch + "."));
+                if (version == null) return new HashSet<int>();
+
+                using var doc = JsonDocument.Parse(
+                    await _httpClient.GetStringAsync($"https://ddragon.leagueoflegends.com/cdn/{version}/data/en_US/item.json"));
+
+                static List<string?> TagsOf(JsonElement e) => e.TryGetProperty("tags", out var t)
+                    ? t.EnumerateArray().Select(x => x.GetString()).ToList()
+                    : new List<string?>();
+
+                var data = doc.RootElement.GetProperty("data");
+                var bootIds = data.EnumerateObject()
+                    .Where(x => TagsOf(x.Value).Contains("Boots"))
+                    .Select(x => x.Name)
+                    .ToHashSet();
+
+                var result = new HashSet<int>();
+                foreach (var item in data.EnumerateObject())
+                {
+                    var v = item.Value;
+                    var tags = TagsOf(v);
+                    var builtFrom = v.TryGetProperty("from", out var f) && f.GetArrayLength() > 0;
+                    var fromBoots = builtFrom && f.EnumerateArray().Any(x => bootIds.Contains(x.GetString() ?? ""));
+                    var buildsInto = v.TryGetProperty("into", out var i) && i.GetArrayLength() > 0;
+                    var onSummonersRift = v.TryGetProperty("maps", out var m) && m.TryGetProperty("11", out var sr) && sr.GetBoolean();
+                    var inStore = !v.TryGetProperty("inStore", out var st) || st.ValueKind != JsonValueKind.False;
+                    var hasGold = v.TryGetProperty("gold", out var g);
+                    var purchasable = hasGold && g.TryGetProperty("purchasable", out var pu) && pu.GetBoolean();
+                    var total = hasGold && g.TryGetProperty("total", out var tot) ? tot.GetInt32() : 0;
+
+                    if (builtFrom && !fromBoots && !buildsInto && onSummonersRift && purchasable && inStore
+                        && total >= 1000 && !v.TryGetProperty("requiredAlly", out _)
+                        && !tags.Contains("Boots") && !tags.Contains("Consumable") && !tags.Contains("Trinket")
+                        && int.TryParse(item.Name, out var id))
+                    {
+                        result.Add(id);
+                    }
+                }
+
+                if (result.Count > 0) _completedItemsCache[patch] = result;
+                return result;
+            }
+            catch (Exception ex) when (ex is HttpRequestException or JsonException or KeyNotFoundException)
+            {
+                Console.WriteLine($"[DDRAGON] Nie udało się pobrać itemów dla {patch}: {ex.Message}");
+                return new HashSet<int>();
+            }
+        }
+
         public async Task<string?> GetCurrentVersionAsync()
         {
             using var response = await _httpClient.GetAsync("https://ddragon.leagueoflegends.com/api/versions.json");

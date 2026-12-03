@@ -34,13 +34,40 @@ public class CrawlPlayerDbService : ICrawlPlayerDbService
         var players = await _dbContext.crawlPlayers.ToListAsync(ct);
         return players;
     }
-    public async Task<List<CrawlPlayer>> GetActivePlayersToInsertMatchesAsync(string platform, CancellationToken ct) =>
+    public async Task<List<CrawlPlayer>> GetActivePlayersToInsertMatchesAsync(string platform, int take, CancellationToken ct) =>
     await _dbContext.crawlPlayers
         .Where(p => p.Platform == platform)
         .Where(p => p.LastCrawledAt == null || p.LastCrawledAt < DateTime.UtcNow.AddHours(-6))
         .OrderBy(p => p.LastCrawledAt)
-        .Take(30)
+        .Take(take)
         .ToListAsync(ct);
+
+    public async Task<int> CountPlayersAsync(CancellationToken ct) =>
+        await _dbContext.crawlPlayers.CountAsync(ct);
+
+    public async Task<int> RegisterCrawlResultsAsync(Dictionary<string, bool> hadNewMatches, int maxEmptyCrawls, CancellationToken ct)
+    {
+        if (hadNewMatches.Count == 0) return 0;
+
+        var puuids = hadNewMatches.Keys.ToList();
+        var players = await _dbContext.crawlPlayers.Where(p => puuids.Contains(p.Puuid)).ToListAsync(ct);
+        var now = DateTime.UtcNow;
+        var removed = 0;
+
+        foreach (var player in players)
+        {
+            player.LastCrawledAt = now;
+            player.EmptyCrawls = hadNewMatches[player.Puuid] ? 0 : player.EmptyCrawls + 1;
+            if (player.EmptyCrawls >= maxEmptyCrawls)
+            {
+                _dbContext.crawlPlayers.Remove(player);
+                removed++;
+            }
+        }
+
+        await _dbContext.SaveChangesAsync(ct);
+        return removed;
+    }
     public async Task<List<string>> GetExistingPuuidListAsync(List<string> puuids,CancellationToken ct)
     {
         var puuidsSelected = await _dbContext.crawlPlayers.Where(p=>puuids.Contains(p.Puuid)).Select(p=>p.Puuid).ToListAsync(ct);

@@ -1,6 +1,5 @@
 namespace Api.DTOs
 {
-    // --- Model dla Profilu Gracza ---
     public class RankedInfoDTO
     {
         public string QueueType { get; set; } = string.Empty;
@@ -23,7 +22,6 @@ namespace Api.DTOs
         public List<RankedInfoDTO> Ranks { get; set; } = new();
     }
 
-    // --- Model dla Historii Meczów ---
     public class MatchPlayerStatsDTO
     {
         public int Kills { get; set; }
@@ -79,5 +77,15 @@ namespace Api.DTOs
         public int PageSize { get; set; }
         public int TotalItems { get; set; }
         public List<MatchSummaryDTO> Matches { get; set; } = new();
+    }
+
+    public class PlayerSearchHitDTO
+    {
+        public string Puuid { get; set; } = string.Empty;
+        public string GameName { get; set; } = string.Empty;
+        public string TagLine { get; set; } = string.Empty;
+        public int ChampionId { get; set; }
+        public string ChampionName { get; set; } = string.Empty;
+        public int Games { get; set; }
     }
 }

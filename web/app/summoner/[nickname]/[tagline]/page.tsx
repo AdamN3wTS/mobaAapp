@@ -4,6 +4,7 @@ import { getDdVersion } from '@/lib/ddragon';
 import MatchHistory from '@/components/MatchHistory';
 import type { MatchHistory as MatchHistoryData, PlayerProfile } from '@/types/summoner';
 import { loadMoreMatches } from '@/components/Actions';
+import RememberProfile from '@/components/RememberProfile';
 
 interface SummonerPageProps {
   params: Promise<{ nickname: string; tagline: string }>;
@@ -28,6 +29,7 @@ export default async function SummonerPage({ params }: SummonerPageProps) {
 
   return (
     <main className="min-h-screen bg-neutral-950 text-white p-4 sm:p-8">
+      {player?.puuid && <RememberProfile gameName={nickname} tagLine={tagline} profileIconId={player.profileIconId} />}
       <div className="max-w-4xl mx-auto bg-neutral-900 rounded-2xl p-6 sm:p-8 shadow-2xl border border-neutral-800">
         <div className="flex flex-col sm:flex-row items-center gap-6 text-center sm:text-left">
           <div className="relative w-24 h-24 shrink-0">
