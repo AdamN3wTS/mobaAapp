@@ -88,4 +88,10 @@ namespace Api.DTOs
         public string ChampionName { get; set; } = string.Empty;
         public int Games { get; set; }
     }
+
+    public class RandomPlayerDto
+    {
+        public string GameName { get; set; } = string.Empty;
+        public string TagLine { get; set; } = string.Empty;
+    }
 }

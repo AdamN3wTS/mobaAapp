@@ -20,9 +20,10 @@ if (connectionString == null)
 builder.Services.AddDbContext<AppDbContext>(o=>o.UseNpgsql(connectionString));
 
 builder.Services.AddControllers();
-builder.Services.AddScoped<IAccountInfoTest,AccountInfoTest>();
+builder.Services.AddScoped<IAccountInfoService,AccountInfoService>();
 builder.Services.AddScoped<ICrawlerService,CrawlerService>();
 builder.Services.AddScoped<ICrawlPlayerDbService,CrawlPlayerDbService>();
+builder.Services.AddScoped<IKnownPlayerDbService,KnownPlayerDbService>();
 builder.Services.AddScoped<IMatchDbService,MatchDbService>();
 builder.Services.AddScoped<IPlayerService,PlayerService>();
 builder.Services.AddScoped<IChampionService,ChampionService>();

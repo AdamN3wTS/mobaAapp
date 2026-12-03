@@ -55,22 +55,23 @@ export default function StatsBoard() {
             <h3 className="font-semibold text-blue-400 mb-3">Top 5 {title}</h3>
             <ol className="space-y-2">
               {top5(source(k), k).map((c: any, i: number) => (
-                <Link
-                  href={
-                    tab.toLocaleLowerCase() === 'all'
-                      ? `/champion/${c.championName.toLowerCase()}`
-                      : `/champion/${c.championName.toLowerCase()}/${tab.toLowerCase()}`
-                  }
-                >                
-                <li key={c.championId} className="flex justify-between items-center text-sm gap-2">
-                  <span className="flex items-center gap-2 min-w-0">
-                    <span className="text-neutral-500 w-4">{i + 1}.</span>
-                    <ChampionIcon championId={c.championId} name={c.championName} size={28} />
-                    <span className="truncate">{c.championName}</span>
-                  </span>
-                  <span className="font-bold">{pct(c[k])}</span>
+                <li key={c.championId}>
+                  <Link
+                    href={
+                      tab.toLocaleLowerCase() === 'all'
+                        ? `/champion/${c.championName.toLowerCase()}`
+                        : `/champion/${c.championName.toLowerCase()}/${tab.toLowerCase()}`
+                    }
+                    className="flex justify-between items-center text-sm gap-2"
+                  >
+                    <span className="flex items-center gap-2 min-w-0">
+                      <span className="text-neutral-500 w-4">{i + 1}.</span>
+                      <ChampionIcon championId={c.championId} name={c.championName} size={28} />
+                      <span className="truncate">{c.championName}</span>
+                    </span>
+                    <span className="font-bold">{pct(c[k])}</span>
+                  </Link>
                 </li>
-                </Link>
               ))}
             </ol>
           </div>

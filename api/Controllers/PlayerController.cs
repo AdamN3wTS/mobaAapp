@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Api.DTOs;
 using api.IServices;
+using api.Helpers;
 
 namespace Api.Controllers
 {
@@ -10,10 +11,19 @@ namespace Api.Controllers
     public class PlayerController : ControllerBase
     {
         private readonly IPlayerService _playerService;
+        private readonly IAccountInfoService _accountInfoService;
         
-        public PlayerController(IPlayerService playerService)
+        public PlayerController(IPlayerService playerService, IAccountInfoService accountInfoService)
         {
             _playerService = playerService;
+            _accountInfoService = accountInfoService;
+        }
+
+        [HttpGet("account-info/{nick}/{tag}")]
+        public async Task<IActionResult> GetAccountInfo(string nick, string tag)
+        {
+            var result = await _accountInfoService.GetFullAccountInfoAsync(nick, tag);
+            return StatusCodeHelper.SafeResponse(this, result);
         }
 
         [HttpGet("get/{gameName}/{tagLine}")]

@@ -2,10 +2,10 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { FaSearch } from 'react-icons/fa';
+import { FaRandom, FaSearch } from 'react-icons/fa';
 import StatsBoard from '@/components/StatsBoard';
 import ChampionIcon from '@/components/ChampionIcon';
-import { searchPlayers, type PlayerSearchHit } from '@/lib/api';
+import { getRandomPlayer, searchPlayers, type PlayerSearchHit } from '@/lib/api';
 
 const MIN_PLAYER_QUERY = 2;
 
@@ -17,6 +17,8 @@ export default function Page() {
   const [searchedFor, setSearchedFor] = useState('');
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
+  const [randomPlayerLoading, setRandomPlayerLoading] = useState(false);
+  const [randomPlayerError, setRandomPlayerError] = useState('');
   const boxRef = useRef<HTMLFormElement>(null);
 
   const name = nickname.trim();
@@ -63,6 +65,19 @@ export default function Page() {
       return;
     }
     if (name && tag) goTo(name, tag);
+  };
+
+  const handleRandomPlayer = async () => {
+    setRandomPlayerLoading(true);
+    setRandomPlayerError('');
+    try {
+      const player = await getRandomPlayer();
+      router.push(`/summoner/${encodeURIComponent(player.gameName)}/${encodeURIComponent(player.tagLine)}`);
+    } catch (error) {
+      setRandomPlayerError(error instanceof Error ? error.message : 'Nie udało się wylosować gracza.');
+    } finally {
+      setRandomPlayerLoading(false);
+    }
   };
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -127,6 +142,15 @@ export default function Page() {
             <FaSearch />
             .GG
           </button>
+          <button
+            type="button"
+            onClick={handleRandomPlayer}
+            disabled={randomPlayerLoading}
+            className="bg-neutral-700 hover:bg-neutral-600 disabled:cursor-not-allowed disabled:opacity-60 transition-colors px-6 py-3 rounded-xl font-semibold flex items-center justify-center gap-2"
+          >
+            <FaRandom />
+            {randomPlayerLoading ? 'Losowanie...' : 'Losuj'}
+          </button>
 
           {showDropdown && (
             <div
@@ -176,6 +200,9 @@ export default function Page() {
             </div>
           )}
         </form>
+        {randomPlayerError && (
+          <p role="alert" className="text-sm text-red-400">{randomPlayerError}</p>
+        )}
 
         <StatsBoard />
       </div>
