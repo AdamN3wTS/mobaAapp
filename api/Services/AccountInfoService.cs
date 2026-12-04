@@ -8,18 +8,18 @@ using api.Models.Account;
 
 namespace api.Services
 {
-    public class AccountInfoTest : IAccountInfoTest
+    public class AccountInfoService : IAccountInfoService
     {
         private readonly IRiotClient _riotClient;
 
-        public AccountInfoTest(IRiotClient riotClient)
+        public AccountInfoService(IRiotClient riotClient)
         {
             _riotClient = riotClient;
         }
 
         
 
-        public async Task<ResponseDto<FullAccountInfoDto>> GetFullAccountInfoAsync(string gameName, string tagLine)
+        public async Task<ResponseDto<FullAccountInfoDto?>> GetFullAccountInfoAsync(string gameName, string tagLine)
         {
             Console.WriteLine($"[LOG] Szukam gracza: {gameName}#{tagLine}...");
             var account = await _riotClient.GetAccountByRiotIdAsync(gameName, tagLine);
@@ -27,7 +27,7 @@ namespace api.Services
             if (account?.Data?.Puuid is null)
             {
                 Console.WriteLine($"[LOG] ERROR: Brak konta (status: {account?.StatusCode})");
-                return new ResponseDto<FullAccountInfoDto>
+                return new ResponseDto<FullAccountInfoDto?>
                 {
                     IsSuccess = false,
                     StatusCode = account?.StatusCode ?? HttpStatusCode.BadGateway,
@@ -71,7 +71,7 @@ namespace api.Services
                 Ranks =rank?.Data ?? new List<Models.Rank.RankDto?>()
             };
 
-            return new ResponseDto<FullAccountInfoDto>
+            return new ResponseDto<FullAccountInfoDto?>
             {
                 IsSuccess = true,
                 StatusCode = HttpStatusCode.OK,

@@ -24,17 +24,17 @@ export async function getMatches(puuid: string, page = 1, pageSize = 20): Promis
 }
 export async function getChampion(name: string, position:string) {
   if (!url) return null;
-  const req = await fetch(`${url}/test/champion/${name}/${position}`, { cache: "no-store" });
+  const req = await fetch(`${url}/champion/${encodeURIComponent(name)}/${encodeURIComponent(position)}`, { cache: "no-store" });
   return req.json();
 }
 export async function getChampionPositions(name: string) {
   if (!url) return null;
-  const req = await fetch(`${url}/test/champion/${name}`, { cache: "no-store" });
+  const req = await fetch(`${url}/champion/${encodeURIComponent(name)}`, { cache: "no-store" });
   return req.json();
 }
 export async function searchChampions(query: string, signal?: AbortSignal) {
   if (!url) return null;
-  const req = await fetch(`${url}/test/champion-search/${encodeURIComponent(query)}`, { cache: "no-store", signal });
+  const req = await fetch(`${url}/champion/search/${encodeURIComponent(query)}`, { cache: "no-store", signal });
   if (!req.ok) return null;
   const res = await req.json();
   return (res?.data ?? null) as { championId: number; championName: string; mainPosition: string }[] | null;
@@ -78,6 +78,20 @@ export interface PlayerSearchHit {
   championId: number;
   championName: string;
   games: number;
+}
+
+export interface RandomPlayer {
+  gameName: string;
+  tagLine: string;
+}
+
+export async function getRandomPlayer(): Promise<RandomPlayer> {
+  const req = await fetch(`${url}/known-player/random`, { cache: "no-store" });
+  if (!req.ok) {
+    if (req.status === 404) throw new Error('Brak graczy do wylosowania.');
+    throw new Error('Nie udało się wylosować gracza.');
+  }
+  return req.json();
 }
 
 export async function searchPlayers(query: string, signal?: AbortSignal): Promise<PlayerSearchHit[]> {

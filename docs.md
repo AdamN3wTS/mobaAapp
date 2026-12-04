@@ -91,6 +91,7 @@ Tabele:
 | Tabela | Co trzyma |
 |---|---|
 | `CrawlPlayers` | Pula graczy dla crawlera: puuid, platforma, tier, `LastCrawledAt` |
+| `knownPlayers` | Gracze wykryci w meczach; źródło losowania profili do testów |
 | `Matches` | Mecz: id, patch, czas trwania, data |
 | `MatchParticipants` | Jeden wiersz na gracza w meczu (10 na mecz): champion, pozycja, wynik, KDA, spelle, itemy, runy, odłamki |
 | `ParticipantRunes` | 6 run każdego uczestnika |
@@ -155,7 +156,9 @@ Pod wyszukiwarką są zakładki z pozycjami (oraz „wszystkie”). Dla każdej 
 
 Ikony, nazwy run, itemów i spelli pochodzą z Data Dragon, z którego korzysta każda strona tego typu. Nie było tu dużo kombinowania.
 
-Endpointy championów są na razie w `TestController` (`/api/test/champion/...`). To dość nowa funkcjonalność, jeszcze nie w 100% przetestowana. Po testach przejdą do normalnego kontrolera.
+Endpointy championów są w `ChampionController` (`/api/champion/...`), a wyszukiwanie championów działa pod `/api/champion/search/{query}`.
+
+`GET /api/known-player/random` losuje gracza z tabeli `KnownPlayers`; przycisk „Losuj” na stronie głównej otwiera jego profil. `GET /api/player/account-info/{nick}/{tag}` pobiera dodatkowe dane konta z Riot API, a `GET /api/crawler/players` zwraca pulę graczy crawlera.
 
 ---
 
@@ -183,6 +186,5 @@ Endpointy championów są na razie w `TestController` (`/api/test/champion/...`)
   - Zastanowić się nad wydłużeniem przerwy między crawlami gracza (np. do 2 dni).
   - Historia statystyk w czasie.
   - Przeniesienie bazy z Supabase na inny hosting.
-  - Przenieść endpointy championów z `TestController` do docelowego kontrolera.
   - Obsługa innych regionów niż EUNE (teraz `eun1` jest wpisane na sztywno).
   - Logowanie błędów w pustych `catch`. Teraz część wyjątków jest połykana bez śladu, np. w `Crawler` i `CrawlPlayerDbService`.
