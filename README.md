@@ -16,6 +16,8 @@ Aplikacja webowa do analizy gry w *League of Legends* (w stylu op.gg / u.gg). Po
 
 **Autorzy:** Adam Janus, Aleksander Kunach, Dave Nayar
 
+**Działająca aplikacja:** [https://protective-purpose-production-7d7ceb06.up.railway.app](https://protective-purpose-production-7d7ceb06.up.railway.app)
+
 ## Dokumentacja
 
 Pełna dokumentacja projektu (architektura, model danych, API, działanie crawlera, frontend, napotkane problemy) znajduje się w pliku **[docs.md](docs.md)**.

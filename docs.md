@@ -2,6 +2,8 @@
 
 **Autorzy:** Adam Janus, Aleksander Kunach, Dave Nayar
 
+**Działająca aplikacja:** [https://protective-purpose-production-7d7ceb06.up.railway.app](https://protective-purpose-production-7d7ceb06.up.railway.app)
+
 ## Spis treści
 
 1. [Opis i cel projektu](#1-opis-i-cel-projektu)
@@ -177,7 +179,7 @@ Adres API jest ustawiony w `web/lib/api.ts` (stała `url`).
 
 ### Wdrożenie
 
-Backend i frontend są hostowane na **Railway** jako osobne usługi. Wdrożenie następuje automatycznie po wypchnięciu zmian do repozytorium (`git push`). Baza danych działa na **Aiven**.
+Backend i frontend są hostowane na **Railway** jako osobne usługi. Działającą aplikację można otworzyć pod adresem [https://protective-purpose-production-7d7ceb06.up.railway.app](https://protective-purpose-production-7d7ceb06.up.railway.app). Wdrożenie następuje automatycznie po wypchnięciu zmian do repozytorium (`git push`). Baza danych działa na **Aiven**.
 
 ---
 
