@@ -2,12 +2,12 @@
 
 <p align="center">
   <a href="https://github.com/AdamN3wTS/mobaAapp/blob/main/docs.md">
-    <img src="https://img.shields.io/badge/DOKUMENTACJA-OTW%C3%93RZ-2563eb?style=for-the-badge&logoColor=white" alt="Otwórz dokumentację" height="64">
+    <img src="https://img.shields.io/badge/DOKUMENTACJA-OTW%C3%93RZ-2563eb?style=for-the-badge" alt="Otwórz dokumentację" height="64">
   </a>
-</p>
-
-<p align="center">
-  <a href="https://github.com/AdamN3wTS/mobaAapp/blob/main/docs.md"><b>Pełna dokumentacja projektu (docs.md)</b></a>: architektura, model danych, API, crawler, frontend, problemy i rozwiązania.
+  &nbsp;&nbsp;
+  <a href="https://protective-purpose-production-7d7ceb06.up.railway.app">
+    <img src="https://img.shields.io/badge/APLIKACJA-DZIA%C5%81AJ%C4%84CA-16a34a?style=for-the-badge" alt="Otwórz działającą aplikację" height="64">
+  </a>
 </p>
 
 ---
@@ -15,8 +15,6 @@
 Aplikacja webowa do analizy gry w *League of Legends* (w stylu op.gg / u.gg). Pomaga graczowi zobaczyć na podstawie statystyk liczbowych, gdzie popełnia błędy, a co robi dobrze: profil i historia meczów, szczegółowa analiza meczu (złoto, obiektywy, mapa zabójstw, porównanie z linii) oraz statystyki i tier lista championów liczone z meczów, które aplikacja sama zbiera.
 
 **Autorzy:** Adam Janus, Aleksander Kunach, Dave Nayar
-
-**Działająca aplikacja:** [https://protective-purpose-production-7d7ceb06.up.railway.app](https://protective-purpose-production-7d7ceb06.up.railway.app)
 
 ## Dokumentacja
 
