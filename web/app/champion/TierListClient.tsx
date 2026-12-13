@@ -4,18 +4,8 @@ import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { computeTiers } from "../../components/TierCalculator"
+import { tabClass, tierClass, wrColor } from "@/lib/ui";
 
-const getTierColor = (tier: string) => {
-  switch (tier) {
-    case "S+": return "text-orange-400";
-    case "S": return "text-blue-400";
-    case "A": return "text-green-400";
-    case "B": return "text-yellow-400";
-    case "C": return "text-gray-400";
-    case "D": return "text-red-500";
-    default: return "text-white";
-  }
-};
 
 const ROLES = ["All Roles", "Top", "Jungle", "Mid", "ADC", "Support"];
 
@@ -121,7 +111,7 @@ export default function TierListClient({ championsData, version }: TierListClien
   };
 
   const SortIcon = ({ col }: { col: SortKey }) => {
-    if (col !== sortKey) return <span className="text-gray-600 ml-1">↕</span>;
+    if (col !== sortKey) return <span className="text-neutral-600 ml-1">↕</span>;
     return <span className="text-blue-400 ml-1">{sortDir === "asc" ? "▲" : "▼"}</span>;
   };
 
@@ -131,9 +121,9 @@ export default function TierListClient({ championsData, version }: TierListClien
       <th
         key={key}
         onClick={() => handleSort(key)}
-        className={`px-6 py-4 font-semibold cursor-pointer select-none hover:text-white transition-colors ${
+        className={`px-4 py-3 font-semibold cursor-pointer select-none hover:text-neutral-100 transition-colors ${
           col.align === "right" ? "text-right" : col.align === "center" ? "text-center" : "text-left"
-        } ${sortKey === key ? "text-white" : ""}`}
+        } ${sortKey === key ? "text-neutral-100" : ""}`}
       >
         <span className="inline-flex items-center">
           {col.label}
@@ -144,41 +134,37 @@ export default function TierListClient({ championsData, version }: TierListClien
   };
 
   return (
-    <div className="min-h-screen bg-neutral-950 text-gray-200 p-6 font-sans">
-      <div className="max-w-7xl mx-auto">
+    <main className="min-h-screen bg-neutral-950 text-neutral-200 p-4 sm:p-8">
+      <div className="max-w-6xl mx-auto">
 
         <div className="mb-8">
-          <h1 className="text-3xl font-bold text-white mb-6">LoL Tier List</h1>
+          <h1 className="text-3xl font-extrabold tracking-tight text-white mb-6">Tier List</h1>
 
-          <div className="flex flex-wrap items-center gap-4 bg-[#151521] p-4 rounded-lg border border-[#2c2c3e]">
-            <div className="flex space-x-2">
+          <div className="flex flex-wrap items-center gap-4 bg-neutral-900 p-4 rounded-2xl border border-neutral-800 shadow-xl">
+            <div className="flex flex-wrap gap-2">
               {ROLES.map((role) => (
                 <button
                   key={role}
                   onClick={() => setActiveRole(role)}
-                  className={`px-4 py-2 rounded text-sm font-medium transition-colors ${
-                    activeRole === role
-                      ? "bg-blue-600 text-white"
-                      : "bg-[#202030] text-gray-400 hover:bg-[#2c2c3e] hover:text-white"
-                  }`}
+                  className={tabClass(activeRole === role)}
                 >
                   {role}
                 </button>
               ))}
             </div>
 
-            <div className="ml-auto flex gap-3 text-sm text-gray-400 items-center">
+            <div className="ml-auto flex gap-3 text-sm text-neutral-400 items-center">
               <span>Patch: <strong className="text-white">{version}</strong></span>
             </div>
           </div>
         </div>
 
-        <div className="bg-[#151521] rounded-lg border border-[#2c2c3e] overflow-hidden">
+        <div className="bg-neutral-900 rounded-2xl border border-neutral-800 shadow-xl overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-sm text-left">
-              <thead className="text-xs text-gray-400 uppercase bg-[#0b0b13] border-b border-[#2c2c3e]">
+              <thead className="text-xs text-neutral-500 uppercase tracking-wide bg-neutral-950/60 border-b border-neutral-800">
                 <tr>
-                  <th className="px-6 py-4 font-semibold">#</th>
+                  <th className="px-4 py-3 font-semibold">#</th>
                   {renderHeader("championName")}
                   {renderHeader("score")}
                   {renderHeader("winRate")}
@@ -200,12 +186,12 @@ export default function TierListClient({ championsData, version }: TierListClien
                     <tr
                       key={`${champ.championId}-${champ.teamPosition}`}
                       onClick={() => router.push(href)}
-                      className="border-b border-[#2c2c3e] hover:bg-[#202030] transition-colors cursor-pointer"
+                      className="border-b border-neutral-800/70 last:border-0 hover:bg-neutral-800/50 transition-colors cursor-pointer"
                     >
-                      <td className="px-6 py-4 text-gray-400 font-medium">
+                      <td className="px-4 py-3 text-neutral-500 font-medium tabular-nums">
                         {index + 1}
                       </td>
-                      <td className="px-6 py-4">
+                      <td className="px-4 py-3">
                         <Link
                           href={href}
                           onClick={(e) => e.stopPropagation()}
@@ -214,46 +200,46 @@ export default function TierListClient({ championsData, version }: TierListClien
                           <img
                             src={avatarUrl}
                             alt={champ.championName}
-                            className="w-10 h-10 rounded shadow-sm border border-gray-700"
+                            className="w-10 h-10 rounded-lg border border-neutral-700"
                             onError={(e) => {
                               (e.target as HTMLImageElement).src = "https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/v1/profile-icons/0.jpg";
                             }}
                           />
                           <div>
-                            <div className="font-bold text-base text-white group-hover:text-blue-400 transition-colors">
+                            <div className="font-semibold text-base text-neutral-100 group-hover:text-blue-300 transition-colors">
                               {champ.championName}
                             </div>
-                            <div className="text-xs text-gray-500">{formattedPosition}</div>
+                            <div className="text-xs text-neutral-500">{formattedPosition}</div>
                           </div>
                         </Link>
                       </td>
-                      <td className="px-6 py-4 text-center">
+                      <td className="px-4 py-3 text-center">
                         {champ.tier ? (
                           <span
-                            className={`font-black text-lg ${getTierColor(champ.tier)}`}
+                            className={`inline-flex min-w-9 justify-center rounded-md px-2 py-0.5 text-sm font-bold ${tierClass(champ.tier)}`}
                             title={`Wynik: ${champ.score.toFixed(2)}`}
                           >
                             {champ.tier}
                           </span>
                         ) : (
                           <span
-                            className="font-black text-lg text-gray-600"
+                            className={`inline-flex min-w-9 justify-center rounded-md px-2 py-0.5 text-sm font-bold ${tierClass(null)}`}
                             title="Za mało gier, żeby wiarygodnie ocenić"
                           >
                             ?
                           </span>
                         )}
                       </td>
-                      <td className="px-6 py-4 text-right font-medium text-blue-400">
+                      <td className={`px-4 py-3 text-right font-semibold tabular-nums ${champ.winRate ? wrColor(champ.winRate * 100) : "text-neutral-600"}`}>
                         {champ.winRate ? `${(champ.winRate * 100).toFixed(2)}%` : "-"}
                       </td>
-                      <td className="px-6 py-4 text-right text-gray-300">
+                      <td className="px-4 py-3 text-right tabular-nums text-neutral-300">
                         {champ.pickRate ? `${(champ.pickRate * 100).toFixed(2)}%` : "-"}
                       </td>
-                      <td className="px-6 py-4 text-right text-gray-300">
+                      <td className="px-4 py-3 text-right tabular-nums text-neutral-300">
                         {champ.banRate ? `${(champ.banRate * 100).toFixed(2)}%` : "-"}
                       </td>
-                      <td className="px-6 py-4 text-right text-gray-500">
+                      <td className="px-4 py-3 text-right tabular-nums text-neutral-500">
                         {champ.games ? champ.games.toLocaleString() : "-"}
                       </td>
                     </tr>
@@ -264,6 +250,6 @@ export default function TierListClient({ championsData, version }: TierListClien
           </div>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

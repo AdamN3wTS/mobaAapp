@@ -1,5 +1,6 @@
 import { itemIcon } from '@/lib/ddragon';
 import { SampleBadge } from '@/components/ui/Skeleton';
+import { wrColor } from '@/lib/ui';
 
 export interface BuildOrderStat {
   item1: number;
@@ -11,7 +12,6 @@ export interface BuildOrderStat {
 }
 
 const pct = (v: number) => `${v.toFixed(1)}%`;
-const wrColor = (wr: number) => (wr >= 52 ? 'text-blue-400' : wr <= 48 ? 'text-red-400' : 'text-neutral-200');
 
 export default function BuildOrder({
   builds,

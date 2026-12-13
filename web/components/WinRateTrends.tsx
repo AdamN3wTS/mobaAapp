@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { tabClass } from '@/lib/ui';
 
 export interface TrendPoint {
   patch: string;
@@ -121,7 +122,7 @@ export default function WinRateTrend({ currentPatch = '', currentPatchHistory = 
     <div>
       
 
-      <div className="flex gap-2 mb-3 text-sm">
+      <div className="flex flex-wrap gap-2 mb-3">
         {(
           [
             ['patch', 'Ten patch'],
@@ -135,11 +136,7 @@ export default function WinRateTrend({ currentPatch = '', currentPatchHistory = 
               setView(v);
               setHover(null);
             }}
-            className={`px-3 py-1 rounded-lg border transition-colors ${
-              view === v
-                ? 'bg-blue-500/20 text-blue-400 border-blue-500/50'
-                : 'bg-neutral-800 text-neutral-400 border-transparent hover:bg-neutral-700'
-            }`}
+            className={tabClass(view === v)}
           >
             {label}
           </button>

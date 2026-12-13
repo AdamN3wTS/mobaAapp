@@ -1,7 +1,7 @@
 import type { MatchHistory, PlayerProfile } from '@/types/summoner';
 import type { LaneComparison, MatchDetails, MatchTimeline, TeamStats } from '@/types/match';
 
-const url = "http://localhost:3000/api"
+const url = "https://mobaaapp-production.up.railway.app/api"
 
 export async function getStats() {
   if (!url) return null;

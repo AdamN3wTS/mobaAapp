@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { getStats } from '@/lib/api';
 import ChampionIcon from '@/components/ChampionIcon';
 import Link from 'next/link';
+import { tabClass } from '@/lib/ui';
 
 const tabs = [['ALL', 'Ogólnie'], ['TOP', 'Top'], ['JUNGLE', 'Jungle'], ['MIDDLE', 'Mid'], ['BOTTOM', 'Bot'], ['UTILITY', 'Support']];
 const lists = [['Win Rate', 'winRate'], ['Pick Rate', 'pickRate'], ['Ban Rate', 'banRate']];
@@ -43,7 +44,7 @@ export default function StatsBoard() {
       <div className="flex flex-wrap gap-2 mb-4">
         {tabs.map(([k, l]) => (
           <button key={k} onClick={() => setTab(k)}
-            className={`px-4 py-2 rounded-xl text-sm font-semibold transition-colors ${tab === k ? 'bg-blue-600' : 'bg-neutral-800 text-neutral-400 hover:bg-neutral-700'}`}>
+            className={tabClass(tab === k)}>
             {l}
           </button>
         ))}

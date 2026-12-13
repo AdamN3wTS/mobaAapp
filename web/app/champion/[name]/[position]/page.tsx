@@ -5,6 +5,7 @@ import WinRateTrend from '@/components/WinRateTrends';
 import { getDdVersion, getDdData, getDdChampionSpells, runeIcon, itemIcon, spellIcon, SHARDS } from '@/lib/ddragon';
 import SkillOrder from '@/components/SkillOrder';
 import BuildOrder from '@/components/BuildOrder';
+import { tabClass, wrColor } from '@/lib/ui';
 
 interface ChampionPageProps {
   params: Promise<{ name: string; position: string }>;
@@ -33,7 +34,6 @@ const capitalize = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : 
 
 const TRINKETS = [3340, 3363, 3364];
 const pct = (v: number) => `${v.toFixed(1)}%`;
-const wrColor = (wr: number) => (wr >= 52 ? 'text-blue-400' : wr <= 48 ? 'text-red-400' : 'text-neutral-200');
 
 const SPELL_SLOTS = 2;
 const CORE_ITEM_SLOTS = 12;
@@ -296,17 +296,13 @@ function ChampionHeader({
       <div className="flex-1">
         <h1 className="text-4xl font-bold leading-tight">{displayName}</h1>
         <p className="h-5 text-sm text-neutral-500">{note ?? ''}</p>
-        <div className="mt-2 flex flex-wrap gap-2 justify-center sm:justify-start text-sm">
+        <div className="mt-2 flex flex-wrap gap-2 justify-center sm:justify-start">
           {POSITIONS.map((p) => (
             <Link
               key={p.key}
               href={`/champion/${urlName}/${p.slug}`}
               scroll={false}
-              className={`px-3 py-1 rounded-lg border transition-colors ${
-                p.key === activePosition
-                  ? 'bg-blue-500/20 text-blue-400 border-blue-500/50'
-                  : 'bg-neutral-800 text-neutral-400 border-transparent hover:bg-neutral-700'
-              }`}
+              className={tabClass(p.key === activePosition)}
             >
               {p.label}
             </Link>

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { formatTime } from '@/lib/objectives';
 import type { KillEvent, MatchParticipantDetail, Teamfight } from '@/types/match';
+import { tabClass } from '@/lib/ui';
 
 const MIN = { x: -120, y: -120 };
 const MAX = { x: 14870, y: 14980 };
@@ -62,9 +63,7 @@ export default function KillMap({
             key={key}
             type="button"
             onClick={() => setFilter(key)}
-            className={`rounded-lg px-3 py-1 transition-colors ${
-              filter === key ? 'bg-blue-500/20 text-blue-300' : 'bg-neutral-800 text-neutral-400 hover:bg-neutral-700'
-            }`}
+            className={tabClass(filter === key)}
           >
             {label}
           </button>

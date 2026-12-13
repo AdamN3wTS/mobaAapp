@@ -14,7 +14,7 @@ export default function ChampionPage() {
   return (
     <Suspense 
       fallback={
-        <div className="min-h-screen bg-[#0b0b13] flex items-center justify-center text-white">
+        <div className="flex min-h-screen items-center justify-center bg-neutral-950 text-neutral-500">
           Ładowanie statystyk...
         </div>
       }
