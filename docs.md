@@ -126,6 +126,7 @@ W katalogu `api/` należy utworzyć plik `.env` (jest w `.gitignore`):
 ```env
 CONNECTION_STRING=Host=...;Port=5432;Database=...;Username=...;Password=...;SSL Mode=Require
 RIOT_API_KEY=RGAPI-xxxxxxxx
+FRONTEND_ORIGIN=http://localhost:3000
 CRAWLER_ENABLED=true
 CRAWL_TIME_MINUTES=10
 STATS_TIME_MINUTES=30
@@ -150,6 +151,7 @@ Przy starcie aplikacja ładuje `.env` (biblioteka DotNetEnv) i, jeśli tabela `k
 | `CONNECTION_STRING` | tak | – | Connection string do PostgreSQL. Bez niej aplikacja się nie uruchomi. |
 | `RIOT_API_KEY` | tak | – | Klucz Riot API wysyłany w nagłówku `X-Riot-Token`. |
 | `CLEANER_TIME_MINUTES` | tak | – | Co ile minut `DatabaseCleaner` usuwa mecze ze starych patchy. |
+| `FRONTEND_ORIGIN` | na produkcji | `http://localhost:3000` | Adres frontu dopuszczony przez CORS. Kilka adresów rozdziela się przecinkiem, bez ukośnika na końcu (np. `https://front.up.railway.app,http://localhost:3000`). |
 | `CRAWLER_ENABLED` | nie | `false` | `true` włącza crawler i przeliczanie statystyk. |
 | `CRAWL_TIME_MINUTES` | nie | `10` | Przerwa między turami crawlera. |
 | `STATS_TIME_MINUTES` | przy crawlerze | – | Co ile minut przeliczać statystyki. |
@@ -169,7 +171,9 @@ npm install
 npm run dev       # http://localhost:3000
 ```
 
-Adres API jest ustawiony w `web/lib/api.ts` (stała `url`). CORS na backendzie jest skonfigurowany w `Program.cs` dla `http://localhost:3000`.
+Adres API jest ustawiony w `web/lib/api.ts` (stała `url`).
+
+**CORS.** Backend przyjmuje zapytania z przeglądarki tylko z adresów wymienionych w zmiennej `FRONTEND_ORIGIN` (patrz tabela wyżej). Na produkcji należy w niej podać adres frontu na Railway, np. `FRONTEND_ORIGIN=https://nazwa-frontu.up.railway.app`. Można podać kilka adresów rozdzielonych przecinkiem. Bez tej zmiennej dozwolony jest tylko `http://localhost:3000`, czyli lokalny front.
 
 ### Wdrożenie
 
@@ -556,7 +560,7 @@ Wskaźniki rozbicia złota i gankowania są **estymacjami**, co widać też w in
 
 ### 6.7. Pozostałe elementy
 
-- `Program.cs`: konfiguracja aplikacji (DotNetEnv, baza, DI, CORS, serwisy w tle).
+- `Program.cs`: konfiguracja aplikacji (DotNetEnv, baza, DI, CORS z `FRONTEND_ORIGIN`, serwisy w tle).
 - `KnownPlayerDbService`: losowanie gracza (`ORDER BY random()`).
 - `MatchDbService.UpsertKnownPlayersAsync`: przy każdym zapisanym meczu aktualizuje `knownPlayers` jednym zapytaniem `INSERT … ON CONFLICT DO UPDATE`, zwiększając licznik gier i odświeżając nick, jeśli gracz zmienił nazwę.
 - `StatusCodeHelper`: tłumaczy `ResponseDto` na kody HTTP (200, 401, 403, 404, 429, 500, 502, 503, 504; inne → 204).

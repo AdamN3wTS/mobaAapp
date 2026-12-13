@@ -37,7 +37,16 @@ builder.Services.AddSingleton<RiotRateLimiter>();
 
 
 builder.Services.AddHttpClient<IRiotClient,RiotClient>();
-builder.Services.AddCors(o => o.AddDefaultPolicy(p => p.WithOrigins("http://localhost:3000").AllowAnyHeader().AllowAnyMethod()));
+var allowedOrigins = (Environment.GetEnvironmentVariable("FRONTEND_ORIGIN") ?? "")
+    .Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+    .Select(o => o.TrimEnd('/'))
+    .Where(o => o.Length > 0)
+    .ToArray();
+if (allowedOrigins.Length == 0)
+{
+    allowedOrigins = new[] { "http://localhost:3000" };
+}
+builder.Services.AddCors(o => o.AddDefaultPolicy(p => p.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod()));
 builder.Services.AddHostedService<DatabaseCleaner>();
 
 if (Environment.GetEnvironmentVariable("CRAWLER_ENABLED") == "true")

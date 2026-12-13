@@ -59,6 +59,7 @@ Minimalny plik `api/.env`:
 CONNECTION_STRING=Host=...;Port=5432;Database=...;Username=...;Password=...
 RIOT_API_KEY=RGAPI-xxxxxxxx
 CLEANER_TIME_MINUTES=60
+FRONTEND_ORIGIN=http://localhost:3000
 CRAWLER_ENABLED=false
 ```
 
