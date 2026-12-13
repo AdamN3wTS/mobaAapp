@@ -8,7 +8,11 @@ import { tabClass } from '@/lib/ui';
 
 const tabs = [['ALL', 'Ogólnie'], ['TOP', 'Top'], ['JUNGLE', 'Jungle'], ['MIDDLE', 'Mid'], ['BOTTOM', 'Bot'], ['UTILITY', 'Support']];
 const lists = [['Win Rate', 'winRate'], ['Pick Rate', 'pickRate'], ['Ban Rate', 'banRate']];
-const MIN_GAMES = 1;
+// Do rankingu winrate łapią się tylko championi wystarczająco często grani:
+// min. udział w meczach (skaluje się z ilością danych) oraz dolna granica liczby gier.
+const MIN_PICK_RATE = 0.015;
+const MIN_GAMES = 100;
+const MIN_LIST = 5;
 const pct = (v: number) => (v * 100).toFixed(1) + '%';
 const top5 = (arr: any[], k: string) => [...arr].sort((a, b) => b[k] - a[k]).slice(0, 5);
 
@@ -34,8 +38,13 @@ export default function StatsBoard() {
     : s.statsPositions.find((p: any) => p.teamPosition === tab)?.stats ?? []
   ).map((c: any) => ({ ...c, banRate: bans[c.championId] ?? 0 }));
 
+  const reliable = champs.filter((c: any) => c.games >= MIN_GAMES && c.pickRate >= MIN_PICK_RATE);
+  const winRatePool = reliable.length >= MIN_LIST
+    ? reliable
+    : [...champs].sort((a: any, b: any) => b.games - a.games).slice(0, MIN_LIST);
+
   const source = (k: string) =>
-    k === 'winRate' ? champs.filter((c: any) => c.games >= MIN_GAMES)
+    k === 'winRate' ? winRatePool
     : k === 'banRate' && tab === 'ALL' ? s.statsBans
     : champs;
 

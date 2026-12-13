@@ -224,9 +224,8 @@ export default function TierListClient({ championsData, version }: TierListClien
                         ) : (
                           <span
                             className={`inline-flex min-w-9 justify-center rounded-md px-2 py-0.5 text-sm font-bold ${tierClass(null)}`}
-                            title="Za mało gier, żeby wiarygodnie ocenić"
                           >
-                            ?
+                            -
                           </span>
                         )}
                       </td>

@@ -822,13 +822,13 @@ Przy ładowaniu stron wyświetlane są szkielety (`loading.tsx`, `components/ui/
 
 ### 8.3. Strona główna i wyszukiwanie
 
-`StatsBoard` pokazuje zakładki pozycji i trzy rankingi Top 5 (winrate, pickrate, banrate) z linkami do stron championów. `Navbar` zawiera wyszukiwarkę łączącą championów, graczy i ostatnio oglądane profile. Wyszukiwanie graczy działa na `knownPlayers`. Jeśli gracza tam nie ma, trzeba wpisać pełny nick i tag, a profil zostanie pobrany z Riot API.
+`StatsBoard` pokazuje zakładki pozycji i trzy rankingi Top 5 (winrate, pickrate, banrate) z linkami do stron championów. Do rankingu winrate łapią się tylko championi grani na tyle często, by wynik był wiarygodny: co najmniej 100 gier i co najmniej 1,5% udziału w meczach (próg skaluje się razem z ilością danych w bazie). Dzięki temu wysoki winrate z kilkudziesięciu gier nie wchodzi na szczyt. Gdyby po filtrze zostało mniej niż 5 championów (np. na początku patcha), ranking bierze 5 najczęściej granych. `Navbar` zawiera wyszukiwarkę łączącą championów, graczy i ostatnio oglądane profile. Wyszukiwanie graczy działa na `knownPlayers`. Jeśli gracza tam nie ma, trzeba wpisać pełny nick i tag, a profil zostanie pobrany z Riot API.
 
 ### 8.4. Statystyki championa
 
 Strona `/champion/{name}/{position}` pokazuje:
 
-- winrate, pickrate, banrate i liczbę gier (poniżej 100 gier wyświetla się ostrzeżenie o małej próbce),
+- winrate, pickrate, banrate i liczbę gier,
 - przełącznik pozycji z aliasami (`adc`/`bot`, `jg`, `supp` itd.),
 - **runy** (najczęstsza strona, z zaznaczoną najczęstszą runą w każdym rzędzie i WR/PR po najechaniu), **odłamki** i **spelle** (top 2 zestawy),
 - **kolejność skilli** (siatka poziomów 1–18) i **kolejność budowania** (pierwsze 3 ukończone itemy),
@@ -927,7 +927,7 @@ Strona meczu łączy dane z kilku endpointów (`Promise.all`) i składa je z kom
 
 **Problem.** Przy ograniczonej liczbie meczów kilku „mainów” danego championa może zawyżać winrate i psuć ranking.
 
-**Rozwiązanie.** Próg minimalnej liczby gier (50) w statystykach, ostrzeżenie o małej próbce na stronie championa i, przede wszystkim, **korekta winrate do średniej roli** (priorytet bayesowski 2000 gier) w kalkulatorze tierów. Pomaga też losowanie rang crawlera.
+**Rozwiązanie.** Próg minimalnej liczby gier (50) w statystykach, progi wiarygodności w rankingach Top 5 (min. 100 gier i 1,5% udziału w meczach) i, przede wszystkim, **korekta winrate do średniej roli** (priorytet bayesowski 2000 gier) w kalkulatorze tierów. Pomaga też losowanie rang crawlera.
 
 ### 9.9. Limity i niedostępność bazy – migracja z Supabase na Aiven
 

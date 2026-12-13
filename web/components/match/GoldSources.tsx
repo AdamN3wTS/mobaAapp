@@ -70,9 +70,6 @@ export default function GoldSources({
           ))}
         </tbody>
       </table>
-      <p className="text-xs text-neutral-500">
-        Złoto z zabójstw i barona jest dokładne, farma i struktury to przybliżenie, a „pasywne i inne” to reszta do łącznej kwoty.
-      </p>
     </div>
   );
 }

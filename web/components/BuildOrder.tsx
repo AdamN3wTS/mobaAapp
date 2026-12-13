@@ -1,5 +1,4 @@
 import { itemIcon } from '@/lib/ddragon';
-import { SampleBadge } from '@/components/ui/Skeleton';
 import { wrColor } from '@/lib/ui';
 
 export interface BuildOrderStat {
@@ -54,7 +53,6 @@ export default function BuildOrder({
               })}
             </div>
             <div className="ml-auto flex items-center gap-2 text-right text-sm tabular-nums">
-              <SampleBadge games={b.games} />
               <span className={`font-semibold ${wrColor(b.winRate)}`}>{pct(b.winRate)} WR</span>
               <span className="text-neutral-400">
                 {' '}

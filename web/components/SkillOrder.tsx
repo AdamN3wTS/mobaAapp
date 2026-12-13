@@ -1,6 +1,5 @@
 import { spellIcon } from '@/lib/ddragon';
 import SkillGrid from '@/components/SkillGrid';
-import { SampleBadge } from '@/components/ui/Skeleton';
 
 export interface SkillOrderStat {
   skillOrder: string;
@@ -79,7 +78,6 @@ export default function SkillOrder({
           );
         })}
         <span className="ml-auto flex items-center gap-2">
-          <SampleBadge games={top.games} />
           <span className="rounded-lg bg-neutral-800 px-3 py-1 text-neutral-400">
             {pct(top.winRate)} WR · {pct(top.pickRate)} PR · {top.games} gier
           </span>
