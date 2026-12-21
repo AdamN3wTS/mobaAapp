@@ -16,6 +16,9 @@
 8. [Frontend](#8-frontend)
 9. [Napotkane problemy i rozwiązania](#9-napotkane-problemy-i-rozwiązania)
 10. [Ograniczenia](#10-ograniczenia)
+11. [Narzędzia i technologie](#11-narzędzia-i-technologie)
+12. [Nasze „przygody”](#12-nasze-przygody-czyli-jak-to-naprawdę-szło)
+13. [Dynamiczna analiza oprogramowania](#13-dynamiczna-analiza-oprogramowania)
 
 ---
 
@@ -961,3 +964,107 @@ Strona meczu łączy dane z kilku endpointów (`Promise.all`) i składa je z kom
 - Klucz developerski Riot ma niskie limity. Tempo zbierania meczów jest ograniczone, a statystyki oparte o ok. kilkadziesiąt tysięcy meczów są mniej wiarygodne niż w dużych serwisach.
 
 
+
+---
+
+## 11. Narzędzia i technologie
+
+Poza stackiem z rozdziału 1 podczas pracy korzystaliśmy z następujących narzędzi.
+
+| Obszar | Narzędzie | Do czego służyło |
+|---|---|---|
+| Kod i współpraca | Git, GitHub | Wersjonowanie kodu, wspólna praca na gałęzi `main`. |
+| Wdrożenie | Railway | Hosting backendu i frontendu, automatyczne wdrożenie po `git push`. |
+| Baza danych | PostgreSQL na Aiven (wcześniej Supabase) | Przechowywanie meczów, graczy i statystyk (patrz 9.9). |
+| ORM i migracje | Entity Framework Core 10, `dotnet ef` | Model bazy w kodzie i wersjonowanie schematu (katalog `api/Migrations`). |
+| Konfiguracja | DotNetEnv (plik `.env`) | Klucze i parametry poza kodem (patrz 3). |
+| Testowanie API | Postman (workspace w `postman/`), przeglądarka | Ręczne wywoływanie endpointów, sprawdzanie odpowiedzi. Przykładowe adresy są w `api/komendydotestowania`. |
+| Dokumentacja | Markdown, Mermaid | `docs.md` i diagramy architektury oraz bazy. |
+| Frontend | ESLint, Tailwind CSS, `react-icons` | Jakość kodu i interfejs. |
+| Dane zewnętrzne | Riot Games API, Data Dragon, Community Dragon | Źródła danych (patrz 1). |
+| Pomoc przy kodzie | Asystent AI | Analiza struktur JSON z Riot API, pomoc przy kodzie i dokumentacji (patrz 9.2). |
+
+---
+
+## 12. Nasze „przygody”, czyli jak to naprawdę szło
+
+Rozdział 9 opisuje problemy technicznie. Tutaj to, co zapamiętaliśmy najbardziej.
+
+- **Ten sam gracz, inne ID.** Największe zaskoczenie. Każdy miał własny klucz Riot API i okazało się, że `puuid` jest szyfrowany osobno dla każdego klucza. Przez dłuższy czas szukaliśmy „błędu w kodzie”, a winne były klucze.
+- **Aplikacja, która umierała po nocy.** Działała kilkanaście godzin, po czym przestawała. Dopiero po czasie okazało się, że to limity darmowego planu bazy. Skończyło się przeprowadzką na Aiven.
+- **Baza rosła szybciej, niż się spodziewaliśmy.** 15 tys. meczów to ok. 150 MB, więc musieliśmy pomyśleć o czyszczeniu starych patchy i o tym, które dane naprawdę zapisujemy.
+- **Crawler w kilku wersjach.** Pierwsza wersja zbierała za dużo i zapychała bazę. Dopiero krzywa zbierania zależna od patcha dała sensowne tempo. Okazało się też, że wąskim gardłem jest limit Riot, a nie nasza konfiguracja.
+- **Błędy 429.** Na początku dostawaliśmy je cały czas. Własny rate limiter z rezerwą dla użytkowników rozwiązał sprawę.
+- **Mapa zabójstw.** Przeliczenie współrzędnych z gry na minimapę (odwrócona oś Y, granice mapy) wymagało sporo prób na prawdziwych meczach.
+- **Brak wyszukiwarki graczy w Riot API.** Podpowiedzi musieliśmy zbudować sami, z graczy zebranych z meczów.
+- **Aktualizacje bezpieczeństwa w trakcie projektu.** Pojawiły się poprawki .NET i PostgreSQL, więc musieliśmy podnieść wersje pakietów (patrz 9.10).
+
+---
+
+## 13. Dynamiczna analiza oprogramowania
+
+Rozdział dotyczy punktów 2–7 sylabusa „Dynamiczna analiza oprogramowania”. Testy w projekcie są minimalne: kilka testów jednostkowych (xUnit, katalog `api.Tests/`), a całość aplikacji sprawdzaliśmy dodatkowo ręcznie (Postman, przeglądarka, logi).
+
+### 13.1. Testy jednostkowe 
+
+Testy jednostkowe są minimalne i obejmują klasy bez zależności od sieci i bazy (`api.Tests/`):
+
+- `MapZonesTests`: strefy mapy i mapowanie pozycji na linie,
+- `StatusCodeHelperTests`: kody HTTP zwracane z `ResponseDto`,
+- `RiotRateLimiterTests`: limit puli użytkownika (19/s), osobne budżety regionów, spowolnienie puli tła (14/s).
+
+Uruchomienie: `dotnet test api.Tests`. Wynik: 25 testów, 0 niepowodzeń, 0 pominiętych (czas ok. 1 s).
+
+### 13.2. Testy integracyjne 
+
+Współpracę warstw (kontroler → serwis → baza → klient Riot) sprawdzaliśmy ręcznie na uruchomionej aplikacji, wywołując endpointy w Postmanie.
+
+### 13.3. Testy funkcjonalne
+
+Scenariusze z perspektywy użytkownika, sprawdzane ręcznie na działającej aplikacji.
+
+| Nr | Scenariusz | Dane testowe | Oczekiwany wynik |
+|---|---|---|---|
+| F1 | Wyszukanie gracza po Riot ID | istniejące `Nick#TAG` | profil, rangi, historia meczów |
+| F2 | Wyszukanie nieistniejącego gracza | losowy `Nick#TAG` | komunikat o braku gracza (404), brak awarii |
+| F3 | Podpowiedzi przy wpisywaniu nicku | prefiks znanego gracza | lista podpowiedzi z `knownPlayers` |
+| F4 | Losowanie gracza | – | przejście na profil losowego gracza |
+| F5 | Stronicowanie historii meczów | `page=1,2,3`, `pageSize=5` | kolejne strony bez powtórzeń |
+| F6 | Szczegóły meczu | `matchId` z historii | scoreboard, wykres złota, obiekty, mapa zabójstw |
+| F7 | Mecz bez timeline | mecz bez klatek (co 2. i 3. mecz z crawlera) | widoki bez timeline pokazują brak danych, nie błąd |
+| F8 | Statystyki championa na pozycji | champion i pozycja z tier listy | winrate, runy, itemy, skille |
+| F9 | Champion bez statystyk na pozycji | rzadka para champion/pozycja | `isSuccess: false`, `statusCode: 404` (patrz 7) |
+| F10 | Tier lista | – | championi przydzieleni do S+…D |
+
+### 13.4. Testy wydajności 
+
+Wydajność uwzględniliśmy w projekcie bez osobnych testów obciążeniowych:
+
+- pobieranie brakujących meczów historii równolegle (6.5),
+- timeline pobierany tylko dla co trzeciego meczu (6.2),
+- czyszczenie bazy partiami po 500 (6.4),
+- przeliczanie statystyk w tle (6.3),
+- indeks do podpowiedzi graczy (9.7),
+- rezerwa 30% limitu Riot API dla użytkowników (6.1).
+
+### 13.5. Debugowanie 
+
+Backend loguje przez `ILogger` (ponad 50 wywołań w kodzie), a to podstawowe źródło danych diagnostycznych. Błędy z rozdziału 9, które wymagały debugowania, to dobre studia przypadku:
+
+| Błąd | Objaw | Jak znaleziona przyczyna | Naprawa |
+|---|---|---|---|
+| Niespójne `puuid` | błędy i niezgodności w bazie po zmianie klucza | porównanie identyfikatorów z różnych kluczy | jeden klucz do wspólnej bazy, `CRAWLER_ENABLED` (9.1) |
+| Błędy `429` | odrzucane zapytania, crawler zabierał limit | logi odpowiedzi Riot i nagłówek `Retry-After` | własny rate limiter (9.3) |
+| Aplikacja przestawała działać po kilkunastu godzinach | brak odpowiedzi, błędy połączenia z bazą | sprawdzenie limitów planu bazy | migracja na Aiven (9.9) |
+| Zabójstwa w złych miejscach minimapy | punkty poza mapą lub odwrócone | porównanie współrzędnych z prawdziwymi meczami | odwrócenie osi Y i granice mapy (9.6) |
+| Wyjątki przy pustych polach | błędy mapowania dla trybów bez pozycji i pustych `challenges` | analiza surowego JSON-a | pola `nullable`, pomijanie nieprawidłowych danych (9.11) |
+
+### 13.6. Narzędzia wspierające dynamiczną analizę 
+
+| Cel | Narzędzie | Uzasadnienie wyboru |
+|---|---|---|
+| Testy jednostkowe backendu | xUnit | standard w ekosystemie .NET |
+| Ręczne testy API | Postman | już używany w projekcie (`postman/`) |
+| Debugowanie backendu | debugger Visual Studio / Rider, `ILogger` | punkty przerwania i logi z crawlera |
+| Debugowanie frontendu | narzędzia deweloperskie przeglądarki, ESLint | podgląd zapytań sieciowych i błędów w konsoli |
+| Śledzenie bazy | logi EF Core, narzędzia panelu Aiven | weryfikacja zapytań SQL i rozmiaru danych |
